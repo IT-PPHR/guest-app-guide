@@ -3,7 +3,7 @@ const config=window.GUEST_GUIDE;
 const $=id=>document.getElementById(id);
 const url=path=>new URL(path,document.baseURI).href;
 const pdf=url(config.pdf), video=url(config.video);
-$('hero').style.backgroundImage=`linear-gradient(0deg,rgba(12,40,42,.55),rgba(12,40,42,.18)),url("${url(config.hero)}")`;
+$('hero').style.backgroundImage=`linear-gradient(0deg,rgba(56,37,23,.55),rgba(56,37,23,.18)),url("${url(config.hero)}")`;
 const logo=$('logo');logo.addEventListener('load',()=>{logo.hidden=false;$('brandText').hidden=true});logo.src=url(config.logo);
 $('videoLink').href=video;$('video').addEventListener('error',()=>{$('videoError').hidden=false});
 $('pdfLink').href=pdf;$('downloadLink').href=pdf;
