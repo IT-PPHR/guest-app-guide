@@ -5,40 +5,38 @@ const url=path=>new URL(path,document.baseURI).href;
 const pdf=url(config.pdf), video=url(config.video);
 $('hero').style.backgroundImage=`linear-gradient(0deg,rgba(12,40,42,.55),rgba(12,40,42,.18)),url("${url(config.hero)}")`;
 const logo=$('logo');logo.addEventListener('load',()=>{logo.hidden=false;$('brandText').hidden=true});logo.src=url(config.logo);
-$('videoLink').href=video;$('video').addEventListener('error',()=>{$('videoError').hidden=false});$('video').src=video;
+$('videoLink').href=video;$('video').addEventListener('error',()=>{$('videoError').hidden=false});
 $('pdfLink').href=pdf;$('downloadLink').href=pdf;
 
-// V1.4: play while visible, pause off-screen, retain playback position.
+// V1.4.1: configure muted inline playback before assigning source.
 (function setupScrollPlayback(){
  const player=$('video');
- player.muted=true; // Mobile browsers generally require muted autoplay.
- player.defaultMuted=true;
- player.playsInline=true;
- let visible=false, inRange=false;
+ player.defaultMuted=true; player.muted=true; player.playsInline=true;
+ player.setAttribute('muted',''); player.setAttribute('playsinline','');
+ player.setAttribute('webkit-playsinline','');
+ let active=false, pending=false, scheduled=false;
  function sync(){
-   const shouldPlay=visible&&!document.hidden;
-   if(!shouldPlay){player.pause();return;}
-   if(player.ended)return;
-   if(player.paused){
-     const result=player.play();
-     if(result&&typeof result.then==='function')result.then(()=>{
-       if(!visible||document.hidden)player.pause();
-     }).catch(()=>{/* Browser may require a manual tap. */});
-   }
+   const r=player.getBoundingClientRect();
+   const w=document.documentElement.clientWidth, h=document.documentElement.clientHeight;
+   const overlap=Math.max(0,Math.min(r.bottom,h)-Math.max(r.top,0))*Math.max(0,Math.min(r.right,w)-Math.max(r.left,0));
+   const possible=Math.min(r.height,h)*Math.min(r.width,w);
+   const ratio=possible>0?overlap/possible:0;
+   active=!document.hidden && ratio >= (active ? .15 : .35);
+   if(!active){if(!player.paused)player.pause();return;}
+   if(player.ended||!player.paused||pending)return;
+   pending=true;
+   Promise.resolve(player.play()).then(()=>{if(!active||document.hidden)player.pause();}).catch(err=>{console.debug('Video autoplay:',err.name);}).finally(()=>{pending=false;});
  }
- if('IntersectionObserver' in window){
-   const observer=new IntersectionObserver(entries=>{
-     for(const entry of entries){
-       // Hysteresis avoids rapid toggling at the viewport boundary.
-       const next=entry.isIntersecting&&entry.intersectionRatio>=(inRange ? 0.25 : 0.5);
-       if(next!==inRange){inRange=next;visible=next;sync();}
-     }
-   },{threshold:[0,.25,.5,1]});
-   observer.observe(player);
- }
+ function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(()=>{scheduled=false;sync();});}}
+ if('IntersectionObserver' in window){const observer=new IntersectionObserver(schedule,{threshold:[0,.1,.15,.25,.35,.5,.75,1]});observer.observe(player);}
+ window.addEventListener('scroll',schedule,{passive:true});
+ window.addEventListener('resize',schedule,{passive:true});
+ window.addEventListener('pageshow',schedule);
  document.addEventListener('visibilitychange',sync);
+ player.addEventListener('loadedmetadata',schedule);
+ player.addEventListener('canplay',schedule);
+ player.src=video; schedule();
 })();
-
 
 (async()=>{
  const status=$('readerStatus'), canvas=$('pdfCanvas'), viewport=$('pdfViewport');
