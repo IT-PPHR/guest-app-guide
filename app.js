@@ -7,5 +7,17 @@ $('hero').style.backgroundImage=`linear-gradient(0deg,rgba(12,40,42,.55),rgba(12
 const logo=$('logo');logo.addEventListener('load',()=>{logo.hidden=false;$('brandText').hidden=true});logo.src=url(config.logo);
 $('videoLink').href=video;$('video').addEventListener('error',()=>{$('videoError').hidden=false});$('video').src=video;
 $('pdfLink').href=pdf;$('downloadLink').href=pdf;
-$('preview').addEventListener('toggle',()=>{if($('preview').open&&!$('pdfFrame').getAttribute('src'))$('pdfFrame').src=pdf});
-fetch(pdf,{method:'HEAD'}).then(r=>{if(!r.ok)$('pdfError').hidden=false}).catch(()=>{});
+
+(async()=>{
+ const status=$('readerStatus'), canvas=$('pdfCanvas'), viewport=$('pdfViewport');
+ const prev=$('prevPage'),next=$('nextPage'),out=$('zoomOut'),inn=$('zoomIn');
+ let doc,page=1,zoom=1,busy=false,pending=false;
+ function buttons(){prev.disabled=busy||page<=1;next.disabled=busy||page>=doc.numPages;out.disabled=busy||zoom<=1;inn.disabled=busy||zoom>=3;}
+ function fail(){status.hidden=false;status.textContent='Preview unavailable. Open the full PDF below.'; $('pdfError').hidden=false;canvas.hidden=true;[prev,next,out,inn].forEach(b=>b.disabled=true);}
+ async function render(){if(busy){pending=true;return;}busy=true;buttons();try{
+ const current=await doc.getPage(page);const base=current.getViewport({scale:1});const width=Math.max(100,viewport.clientWidth-16);const scale=width/base.width*zoom;const view=current.getViewport({scale});const ratio=Math.min(window.devicePixelRatio||1,2,Math.sqrt(12000000/(view.width*view.height)));canvas.width=Math.ceil(view.width*ratio);canvas.height=Math.ceil(view.height*ratio);canvas.style.width=`${view.width}px`;canvas.style.height=`${view.height}px`;await current.render({canvasContext:canvas.getContext('2d'),viewport:view,transform:[ratio,0,0,ratio,0,0]}).promise;canvas.hidden=false;status.hidden=true;$('pageCount').textContent=`${page} / ${doc.numPages}`;canvas.setAttribute('aria-label',`PDF page ${page} of ${doc.numPages}`);
+ }catch(e){fail();return;}finally{busy=false;}buttons();if(pending){pending=false;render();}}
+ try{const lib=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.mjs');lib.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.mjs';doc=await lib.getDocument({url:pdf,cMapUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/cmaps/',cMapPacked:true,standardFontDataUrl:'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/standard_fonts/'}).promise;
+ prev.onclick=()=>{if(!busy&&page>1){page--;viewport.scrollTop=0;viewport.scrollLeft=0;render();}};next.onclick=()=>{if(!busy&&page<doc.numPages){page++;viewport.scrollTop=0;viewport.scrollLeft=0;render();}};out.onclick=()=>{if(!busy){zoom=Math.max(1,zoom-.25);render();}};inn.onclick=()=>{if(!busy){zoom=Math.min(3,zoom+.25);render();}};await render();let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(render,200);});
+ }catch(e){fail();}
+})();
