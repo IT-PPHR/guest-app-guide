@@ -8,6 +8,38 @@ const logo=$('logo');logo.addEventListener('load',()=>{logo.hidden=false;$('bran
 $('videoLink').href=video;$('video').addEventListener('error',()=>{$('videoError').hidden=false});$('video').src=video;
 $('pdfLink').href=pdf;$('downloadLink').href=pdf;
 
+// V1.4: play while visible, pause off-screen, retain playback position.
+(function setupScrollPlayback(){
+ const player=$('video');
+ player.muted=true; // Mobile browsers generally require muted autoplay.
+ player.defaultMuted=true;
+ player.playsInline=true;
+ let visible=false, inRange=false;
+ function sync(){
+   const shouldPlay=visible&&!document.hidden;
+   if(!shouldPlay){player.pause();return;}
+   if(player.ended)return;
+   if(player.paused){
+     const result=player.play();
+     if(result&&typeof result.then==='function')result.then(()=>{
+       if(!visible||document.hidden)player.pause();
+     }).catch(()=>{/* Browser may require a manual tap. */});
+   }
+ }
+ if('IntersectionObserver' in window){
+   const observer=new IntersectionObserver(entries=>{
+     for(const entry of entries){
+       // Hysteresis avoids rapid toggling at the viewport boundary.
+       const next=entry.isIntersecting&&entry.intersectionRatio>=(inRange ? 0.25 : 0.5);
+       if(next!==inRange){inRange=next;visible=next;sync();}
+     }
+   },{threshold:[0,.25,.5,1]});
+   observer.observe(player);
+ }
+ document.addEventListener('visibilitychange',sync);
+})();
+
+
 (async()=>{
  const status=$('readerStatus'), canvas=$('pdfCanvas'), viewport=$('pdfViewport');
  const prev=$('prevPage'),next=$('nextPage'),out=$('zoomOut'),inn=$('zoomIn');
