@@ -6,3 +6,6 @@
 .pdf-viewport.swipe-ready{touch-action:pan-y pinch-zoom}
 .swipe-hint{display:none;margin:7px 0 0;text-align:center;color:var(--deep);font-size:12px}
 @media (any-pointer:coarse){.swipe-hint{display:block}}
+
+/* V1.6: centered resort logo inside the hero. */
+.hero{min-height:410px;padding:38px 20px 48px}.hero-content{max-width:900px;width:100%}.hero-brand{display:flex;justify-content:center;align-items:center;margin:0 auto 22px}.hero-brand img{display:block;width:100px;height:auto;object-fit:contain}.hero-brand span{font:25px Georgia,serif;letter-spacing:.13em;text-align:center;color:white}.hero-brand small{display:block;font:10px Arial,sans-serif;letter-spacing:.19em}.hero .eyebrow{margin-bottom:8px}@media(max-width:700px){.hero{min-height:340px;padding:30px 18px 38px}.hero-brand{margin-bottom:18px}.hero-brand img{width:84px}.hero h1{font-size:clamp(34px,9vw,48px)}}
